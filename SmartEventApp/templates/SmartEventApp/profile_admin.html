@@ -1,0 +1,846 @@
+{% extends "base.html" %}
+{% load static %}
+<!-- profile_admin.html -->
+{% block css_files %}
+<style>
+    #interestListModal .modal-dialog {
+        max-width: 60% !important;
+        width: 60% !important;
+    }
+</style>
+
+<style>
+    #interestListModal .modal-body {
+        max-height: 800px;
+        overflow-y: auto;
+    }
+
+    #interest-list .d-flex {
+        padding: 8px 0;
+    }
+
+    #interest-list .text-content {
+        max-width: 75%;
+        word-wrap: break-word;
+    }
+
+    #interest-list .button-group {
+        white-space: nowrap; 
+    }
+
+    #interest-list .btn {
+        padding: 4px 12px;
+        font-size: 0.875rem;
+        border-radius: 4px;
+    }
+
+    #interest-list .btn-primary {
+        background-color: #007bff;
+        color: white;
+    }
+
+    #interest-list .btn-danger {
+        background-color: #dc3545;
+        color: white;
+    }
+
+    #interest-list .d-flex {
+        padding: 8px 0;
+        align-items: center;
+    }
+
+    #interest-list .image-container {
+        flex-shrink: 0;
+        width: 70px;
+        height: 70px;
+        margin-right: 10px;
+    }
+
+    #interest-list .interest-image {
+        width: 100%;
+        height: 100%;
+        border-radius: 6px;
+        object-fit: cover;
+    }
+
+    #interest-list .text-content {
+        max-width: 60%;
+        word-wrap: break-word;
+    }
+
+    #interest-list .button-group {
+        white-space: nowrap;
+        text-align: right;
+    }
+</style>
+
+<style>
+    /* User and Event Table styling */
+    .user-image, .event-image {
+        width: 50px;
+        height: 50px;
+        object-fit: cover;
+        border-radius: 50%;
+    }
+    .table-responsive {
+        max-height: 400px;
+        overflow-y: auto;
+    }
+</style>
+{% endblock %}
+
+{% block title %} Page Title {% endblock %}
+
+{% block content %}
+<div id="wrapper">
+    <div class="d-flex flex-column" id="content-wrapper">
+        <div id="content">
+            <div class="container-fluid">
+                <div class="d-sm-flex justify-content-between align-items-center mb-4">
+                    <h3 class="text-dark mb-0">Admin Dashboard</h3>
+                </div>
+
+                <!-- Basic informations -->
+                <div class="row">
+                    <!-- Number of Users -->
+                    <div class="col-md-6 col-xl-3 mb-4">
+                        <div class="card shadow border-left-primary py-2">
+                            <div class="card-body">
+                                <div class="row g-0 align-items-center">
+                                    <div class="col-auto">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" fill="currentColor" class="bi bi-people-fill" viewBox="0 0 16 16">
+                                            <path d="M7 14s-1 0-1-1 1-4 5-4 5 3 5 4-1 1-1 1zm4-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6m-5.784 6A2.24 2.24 0 0 1 5 13c0-1.355.68-2.75 1.936-3.72A6.3 6.3 0 0 0 5 9c-4 0-5 3-5 4s1 1 1 1zM4.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5"/>
+                                        </svg>
+                                    </div>
+                                    <div class="col ms-4">
+                                        <div class="text-uppercase text-primary fw-bold text-xs mb-1"><span>Number of Users</span></div>
+                                        <div class="fw-bold h5 mb-0"><span id="number_of_users"></span></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Number of Events -->
+                    <div class="col-md-6 col-xl-3 mb-4">
+                        <div class="card shadow border-left-success py-2">
+                            <div class="card-body">
+                                <div class="row g-0 align-items-center">
+                                    <div class="col-auto">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" fill="currentColor" class="bi bi-calendar-event" viewBox="0 0 16 16">
+                                            <path d="M11 6.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5z"/>
+                                            <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5M1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4z"/>
+                                        </svg>
+                                    </div>
+                                    <div class="col ms-4">
+                                        <div class="text-uppercase text-success fw-bold text-xs mb-1"><span>Number of Events</span></div>
+                                        <div class="fw-bold h5 mb-0"><span id="number_of_events"></span></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Events waiting for approval -->
+                    <div class="col-md-6 col-xl-3 mb-4">
+                        <div class="card shadow border-left-info py-2">
+                            <div class="card-body">
+                                <div class="row g-0 align-items-center">
+                                    <div class="col-auto">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="64px" height="64px" viewBox="0 0 24 24">
+                                            <path d="M0 0h24v24H0z" fill="none"/>
+                                            <path d="M16.53 11.06L15.47 10l-4.88 4.88-2.12-2.12-1.06 1.06L10.59 17l5.94-5.94zM19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11z" fill="currentColor"/>
+                                        </svg>
+                                    </div>
+                                    <div class="col ms-4">
+                                        <div class="text-uppercase text-danger fw-bold text-xs mb-1"><span style="font-size: 14px;">Events waiting for approval</span></div>
+                                        <div class="row g-0 align-items-center">
+                                            <div class="col-auto">
+                                                <div class="fw-bold h5 mb-0 me-3"><span id="events_waiting_approval"></span></div>
+                                            </div>
+                                            <div class="col">
+                                                <div class="progress progress-sm">
+                                                    <div id="approval_progress_bar" class="progress-bar bg-info" aria-valuemin="0" aria-valuemax="100" style="width: 0%;">
+                                                        <span class="visually-hidden">0%</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Total number of interests --> 
+                    <div class="col-md-6 col-xl-3 mb-4" >
+                        <div class="card shadow border-left-warning py-2">
+                            <div class="card-body">
+                                <div class="row g-0 align-items-center justify-content-center text-center">
+                                    <div class="col">
+                                        <div class="text-uppercase text-warning fw-bold text-xs mb-1">
+                                            <span>Total number of interests</span>
+                                        </div>
+                                        <div class="d-flex justify-content-center align-items-center mt-2">
+                                            <div class="fw-bold h5 mb-0 me-3">
+                                                <span class="p" id="total_number_of_interests"></span>
+                                            </div>
+                                            <button type="button" class="btn btn-success btn-sm me-1" data-bs-toggle="modal" data-bs-target="#addInterestModal">
+                                                Add Interest
+                                            </button>
+                                            <button type="button" class="btn btn-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#interestListModal">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-card-list" viewBox="0 0 16 16">
+                                                    <path d="M14.5 3a.5.5 0 0 1 .5.5v9a.5.5 0 0 1-.5.5h-13a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5zm-13-1A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h13a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 14.5 2z"/>
+                                                    <path d="M5 8a.5.5 0 0 1 .5-.5h7a.5.5 0 0 1 0 1h-7A.5.5 0 0 1 5 8m0-2.5a.5.5 0 0 1 .5-.5h7a.5.5 0 0 1 0 1h-7a.5.5 0 0 1-.5-.5m0 5a.5.5 0 0 1 .5-.5h7a.5.5 0 0 1 0 1h-7a.5.5 0 0 1-.5-.5m-1-5a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0M4 8a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0m0 2.5a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0"/>
+                                                </svg>
+                                                Interest List
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Events and users -->
+                <div class="row">
+                    <!-- Event List Table -->
+                    <div class="col-lg-6">
+                        <div class="card shadow mb-4">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h6 class="text-primary fw-bold m-0">Event List</h6>
+                            </div>
+                            <div class="card-body table-responsive">
+                                <table class="table table-bordered">
+                                    <thead>
+                                        <tr>
+                                            <th>Photo</th>
+                                            <th>Event Name</th>
+                                            <th>Date</th>
+                                            <th>Location</th>
+                                            <th>Created By</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for event in events %}
+                                        <tr>
+                                            <td><img src="{{ event.EventPhoto.url }}" alt="Event photo" class="event-image"></td>
+                                            <td>
+                                                <a href="{% url 'event_detail' event.slug %}">{{ event.EventName }}</a>
+                                            </td>
+                                            <td>{{ event.EventDate }}</td>
+                                            <td>{{ event.EventLocationName }}</td>
+                                            <td><a href="{% url 'public_profile' event.CreatedBy.username %}">@{{ event.CreatedBy.username }}</a></td>
+                                            <td>
+                                                <button
+                                                    id="approve-button-{{ event.id }}"
+                                                    class="btn {% if event.IsAdminApproved %}btn-success{% else %}btn-danger{% endif %}"
+                                                    onclick="approveEvent('{{ event.id }}')">
+                                                    {% if event.IsAdminApproved %}Disapprove{% else %}Approve{% endif %}
+                                                </button>
+                                                <a class="btn btn-primary btn-sm" href="{% url 'edit_event' event.id %}">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-pencil" viewBox="0 0 16 16">
+                                                        <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325"/>
+                                                    </svg>
+                                                </a>
+                                                <button class="btn btn-danger btn-sm" onclick="deleteEvent('{{ event.id }}')">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-trash" viewBox="0 0 16 16">
+                                                        <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/>
+                                                        <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/>
+                                                    </svg>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- User List Table -->
+                    <div class="col-lg-6">
+                        <div class="card shadow mb-4">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h6 class="text-primary fw-bold m-0">User List</h6>
+                            </div>
+                            <div class="card-body table-responsive">
+                                <table class="table table-bordered">
+                                    <thead>
+                                        <tr>
+                                            <th>Photo</th>
+                                            <th>Username</th>
+                                            <th>Full Name</th>
+                                            <th>City</th>
+                                            <th>Email</th>
+                                            <th>Status</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for user in users %}
+                                        <tr id="user-row-{{ user.UserID.id }}">
+                                            <td><img src="{{ user.UserPhoto.url }}" alt="User photo" class="user-image"></td>
+                                            <td>{{ user.UserID.username }}</td>
+                                            <td>{{ user.UserFirstName }} {{ user.UserLastName }}</td>
+                                            <td>{{ user.UserAddressCity }}</td>
+                                            <td>{{ user.UserID.email }}</td>
+                                            <td class="status-label">{{ user.UserID.is_active|yesno:"Active,Banned" }}</td>
+                                            <td>
+                                                <div class="row">
+                                                    <div class="col">
+                                                        <!-- Profile Button -->
+                                                        <a class="btn btn-primary btn-sm" href="{% url 'public_profile' user.UserID.username %}">
+                                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-display" viewBox="0 0 16 16">
+                                                                <path d="M0 4s0-2 2-2h12s2 0 2 2v6s0 2-2 2h-4q0 1 .25 1.5H11a.5.5 0 0 1 0 1H5a.5.5 0 0 1 0-1h.75Q6 13 6 12H2s-2 0-2-2zm1.398-.855a.76.76 0 0 0-.254.302A1.5 1.5 0 0 0 1 4.01V10c0 .325.078.502.145.602q.105.156.302.254a1.5 1.5 0 0 0 .538.143L2.01 11H14c.325 0 .502-.078.602-.145a.76.76 0 0 0 .254-.302 1.5 1.5 0 0 0 .143-.538L15 9.99V4c0-.325-.078-.502-.145-.602a.76.76 0 0 0-.302-.254A1.5 1.5 0 0 0 13.99 3H2c-.325 0-.502.078-.602.145"/>
+                                                            </svg>
+                                                        </a>
+                                                        <!-- Ban Button -->
+                                                        <button class="btn btn-warning btn-sm ban-button" onclick="banUser('{{ user.UserID.id }}')" {% if not user.UserID.is_active %}style="display:none;"{% endif %}>
+                                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-ban" viewBox="0 0 16 16">
+                                                                <path d="M15 8a6.97 6.97 0 0 0-1.71-4.584l-9.874 9.875A7 7 0 0 0 15 8M2.71 12.584l9.874-9.875a7 7 0 0 0-9.874 9.874ZM16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0"/>
+                                                            </svg>
+                                                        </button>
+                                                        <!-- Unban Button -->
+                                                        <button class="btn btn-success btn-sm unban-button" onclick="unbanUser('{{ user.UserID.id }}')" {% if user.UserID.is_active %}style="display:none;"{% endif %}>
+                                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-recycle" viewBox="0 0 16 16">
+                                                                <path d="M9.302 1.256a1.5 1.5 0 0 0-2.604 0l-1.704 2.98a.5.5 0 0 0 .869.497l1.703-2.981a.5.5 0 0 1 .868 0l2.54 4.444-1.256-.337a.5.5 0 1 0-.26.966l2.415.647a.5.5 0 0 0 .613-.353l.647-2.415a.5.5 0 1 0-.966-.259l-.333 1.242zM2.973 7.773l-1.255.337a.5.5 0 1 1-.26-.966l2.416-.647a.5.5 0 0 1 .612.353l.647 2.415a.5.5 0 0 1-.966.259l-.333-1.242-2.545 4.454a.5.5 0 0 0 .434.748H5a.5.5 0 0 1 0 1H1.723A1.5 1.5 0 0 1 .421 12.24zm10.89 1.463a.5.5 0 1 0-.868.496l1.716 3.004a.5.5 0 0 1-.434.748h-5.57l.647-.646a.5.5 0 1 0-.708-.707l-1.5 1.5a.5.5 0 0 0 0 .707l1.5 1.5a.5.5 0 1 0 .708-.707l-.647-.647h5.57a1.5 1.5 0 0 0 1.302-2.244z"/>
+                                                            </svg>
+                                                        </button>
+                                                    </div>
+                                                    <div class="col">
+                                                        <!-- Delete Button -->
+                                                        <button class="btn btn-danger btn-sm" onclick="deleteUser('{{ user.UserID.id }}')">
+                                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-trash" viewBox="0 0 16 16">
+                                                                <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/>
+                                                                <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/>
+                                                            </svg>
+                                                        </button>
+                                                        <!-- Info Button -->
+                                                        <button class="btn btn-info btn-sm" onclick="">
+                                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-info-circle-fill" viewBox="0 0 16 16">
+                                                                <path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16m.93-9.412-1 4.705c-.07.34.029.533.304.533.194 0 .487-.07.686-.246l-.088.416c-.287.346-.92.598-1.465.598-.703 0-1.002-.422-.808-1.319l.738-3.468c.064-.293.006-.399-.287-.47l-.451-.081.082-.381 2.29-.287zM8 5.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2"></path>
+                                                            </svg>
+                                                        </button>
+                                                    </div>
+                                                    <div class="col">
+                                                        <!-- Delete Button -->
+                                                        <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#addPointsModal" onclick="openAddPointsModal('{{ user.UserID.id }}', '{{ user.UserID.username }}')">
+                                                            Add Points
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Interest List Modal -->
+<div class="modal fade" id="interestListModal" tabindex="-1" aria-labelledby="interestListModalLabel" aria-hidden="true">
+    <div class="modal-dialog" style="max-width: 80%;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="interestListModalLabel">Interest List</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="interest-list">
+                    <!-- List of interests will be dynamically loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Interest Modal -->
+<div class="modal fade" id="addInterestModal" tabindex="-1" aria-labelledby="addInterestModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addInterestModalLabel">Create New Interest</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addInterestForm">
+                    <div class="mb-3">
+                        <label for="interestName" class="form-label">Interest Name</label>
+                        <input type="text" class="form-control" id="interestName" name="interest_name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="interestDescription" class="form-label">Description</label>
+                        <textarea class="form-control" id="interestDescription" name="interest_description" rows="3" required></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="interestPhoto" class="form-label">Photo</label>
+                        <input type="file" class="form-control" id="interestPhoto" name="interest_photo" accept="image/*">
+                    </div>
+                    <button type="submit" class="btn btn-primary">Save Interest</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Interest Modal -->
+<div class="modal fade" id="editInterestModal" tabindex="-1" aria-labelledby="editInterestModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="editInterestModalLabel">Edit Interest</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editInterestForm">
+                    <input type="hidden" id="editInterestId" name="interest_id">
+                    <div class="mb-3">
+                        <label for="editInterestName" class="form-label">Interest Name</label>
+                        <input type="text" class="form-control" id="editInterestName" name="interest_name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editInterestDescription" class="form-label">Description</label>
+                        <textarea class="form-control" id="editInterestDescription" name="interest_description" rows="3" required></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editInterestPhoto" class="form-label">Photo</label>
+                        <input type="file" class="form-control" id="editInterestPhoto" name="interest_photo" accept="image/*">
+                        <img id="editPhotoPreview" src="#" alt="Interest Photo" style="display: none; max-height: 100px; margin-top: 10px;">
+                    </div>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Points Modal -->
+<div class="modal fade" id="addPointsModal" tabindex="-1" aria-labelledby="addPointsModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addPointsModalLabel">Add Points</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="addPointsForm">
+                <div class="modal-body">
+                    <input type="hidden" id="addPointsUserId" name="user_id">
+                    <div class="mb-3">
+                        <label for="pointsAmount" class="form-label">Points</label>
+                        <input type="number" class="form-control" id="pointsAmount" name="points_amount" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="pointsReason" class="form-label">Reason</label>
+                        <input type="text" class="form-control" id="pointsReason" name="points_reason" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="pointsDetails" class="form-label">Details</label>
+                        <textarea class="form-control" id="pointsDetails" name="points_details" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary">Add Points</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block js_files %}
+    <!-- Basic informations scripts -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            fetchDashboardData();
+        
+            function fetchDashboardData() {
+                fetch('{% url "fetch_dashboard_data" %}')
+                    .then(response => response.json())
+                    .then(data => {
+                        document.getElementById('number_of_users').textContent = data.number_of_users;
+                        document.getElementById('number_of_events').textContent = data.number_of_events;
+                        document.getElementById('events_waiting_approval').textContent = data.events_waiting_approval;
+                        document.getElementById('total_number_of_interests').textContent = data.total_number_of_interests;
+
+                        // Updating the progress bar for "Events waiting for approval"
+                        const progressBar = document.querySelector('#approval_progress_bar');
+                        progressBar.style.width = `${data.events_waiting_approval_percentage}%`;
+                        progressBar.setAttribute('aria-valuenow', data.events_waiting_approval_percentage.toFixed(0));
+                        progressBar.querySelector('.visually-hidden').textContent = `${data.events_waiting_approval_percentage.toFixed(0)}%`;
+                    })
+                    .catch(error => console.error('Error fetching dashboard data:', error));
+            }
+        });
+    </script>
+
+    <!-- Add interest scripts -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const form = document.getElementById('addInterestForm');
+
+            form.addEventListener('submit', function (event) {
+                event.preventDefault();
+
+                const formData = new FormData(form);
+
+                fetch('{% url "add_interest" %}', {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': '{{ csrf_token }}',
+                    },
+                    body: formData
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Interest added successfully!');
+                        form.reset();
+
+                        // Hiding the modal
+                        const modal = bootstrap.Modal.getInstance(document.getElementById('addInterestModal'));
+                        modal.hide();
+
+                        // Updating only the interest count on the dashboard
+                        document.getElementById('total_number_of_interests').textContent = data.updated_interest_count;
+                    } else {
+                        alert('Failed to add interest: ' + data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('An error occurred while adding the interest.');
+                });
+            });
+        });
+    </script>
+
+    <!-- Interest display, edit and delete scripts -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Loading Interests in Modal
+            document.querySelector('#interestListModal').addEventListener('show.bs.modal', loadInterests);
+
+            function loadInterests() {
+                fetch('{% url "list_interests" %}')
+                    .then(response => response.json())
+                    .then(data => {
+                        const interestList = document.querySelector('#interest-list');
+                        interestList.innerHTML = data.map(interest => `
+                            <div class="d-flex align-items-start py-2 border-bottom">
+                                <div class="image-container me-3">
+                                    ${interest.photo ? `<img src="${interest.photo}" alt="${interest.name}" class="interest-image">` : ''}
+                                </div>
+                                <div class="text-content" style="max-width: 65%;">
+                                    <h6 class="mb-0"><b>${interest.name}</b></h6>
+                                    <small>${interest.description}</small>
+                                </div>
+                                <div class="button-group ms-auto">
+                                    <button class="btn btn-primary btn-sm me-2" onclick="editInterest(${interest.id})">Edit</button>
+                                    <button class="btn btn-danger btn-sm" onclick="deleteInterest(${interest.id})">Delete</button>
+                                </div>
+                            </div>
+                        `).join('');
+                    })
+                    .catch(error => console.error('Error loading interests:', error));
+            }
+
+            // Editing Interest Function
+            window.editInterest = function (interestId) {
+                fetch(`{% url 'get_interest_details' 0 %}`.replace('0', interestId))
+                    .then(response => response.json())
+                    .then(data => {
+                        document.getElementById('editInterestId').value = data.id;
+                        document.getElementById('editInterestName').value = data.name;
+                        document.getElementById('editInterestDescription').value = data.description;
+
+                        const fileInput = document.getElementById('editInterestPhoto');
+                        fileInput.value = ''; // Clear the file chooser
+
+                        // Show image if it exists
+                        const preview = document.getElementById('editPhotoPreview');
+                        if (data.photo) {
+                            preview.src = data.photo;
+                            preview.style.display = 'block';
+                        } else {
+                            preview.style.display = 'none';
+                        }
+
+                        new bootstrap.Modal(document.getElementById('editInterestModal')).show();
+                    })
+                    .catch(error => console.error('Error loading interest for editing:', error));
+            };
+
+            // Handling Edit Interest Form Submission
+            document.getElementById('editInterestForm').addEventListener('submit', function (event) {
+                event.preventDefault();
+
+                const interestId = document.getElementById('editInterestId').value;
+                const formData = new FormData(this);
+
+                fetch(`{% url 'update_interest' 0 %}`.replace('0', interestId), {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': '{{ csrf_token }}',
+                    },
+                    body: formData
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Interest updated successfully!');
+                        new bootstrap.Modal(document.getElementById('editInterestModal')).hide();
+                        loadInterests();
+                    } else {
+                        alert('Failed to update interest.');
+                    }
+                })
+                .catch(error => console.error('Error updating interest:', error));
+            });
+
+            // Deleting Interest Function
+            window.deleteInterest = function (interestId) {
+                if (!confirm('Are you sure you want to delete this interest?')) return;
+
+                fetch(`{% url 'delete_interest' 0 %}`.replace('0', interestId), {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': '{{ csrf_token }}',
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Interest deleted successfully!');
+                        document.getElementById('total_number_of_interests').textContent = data.updated_interest_count;
+                        loadInterests();
+                    } else {
+                        alert('Failed to delete interest.');
+                    }
+                })
+                .catch(error => console.error('Error deleting interest:', error));
+            };
+        });
+    </script>
+
+    <!-- User table buttons -->
+    <script>
+        // Function to open and populate the Edit Event Modal
+        function openEditEventModal(eventId) {
+            fetch(`{% url 'get_event_details' 0 %}`.replace('0', eventId))
+                .then(response => response.json())
+                .then(data => {
+                    // Populate modal with event data
+                    document.getElementById('editEventId').value = data.id;
+                    document.getElementById('editEventName').value = data.name;
+                    document.getElementById('editEventDescription').value = data.description;
+                    document.getElementById('editEventDate').value = data.date;
+                    document.getElementById('editEventLocation').value = data.location;
+
+                    // Show the modal
+                    new bootstrap.Modal(document.getElementById('editEventModal')).show();
+                })
+                .catch(error => console.error('Error fetching event details:', error));
+        }
+
+        // Event Edit form submission
+        document.getElementById('editEventForm').addEventListener('submit', function (event) {
+            event.preventDefault();
+            const eventId = document.getElementById('editEventId').value;
+            const formData = new FormData(this);
+            
+            fetch(`{% url 'edit_event' 0 %}`.replace('0', eventId), {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}',
+                },
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert("Event updated successfully.");
+                    location.reload();
+                } else {
+                    alert("Failed to update the event.");
+                }
+            })
+            .catch(error => console.error('Error updating event:', error));
+        });
+
+        // Function to delete a user
+        function deleteUser(userId) {
+            if (confirm("Are you sure you want to delete this user?")) {
+                fetch(`{% url 'delete_user' 0 %}`.replace('0', userId), {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert("User deleted successfully.");
+                        location.reload();
+                    } else {
+                        alert("Failed to delete the user.");
+                    }
+                })
+                .catch(error => console.error('Error deleting user:', error));
+            }
+        }
+
+        // Function to approve an event
+        function approveEvent(eventId) {
+            fetch(`/events/approve/${eventId}/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}',
+                },
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    const button = document.querySelector(`#approve-button-${eventId}`);
+                    if (data.is_approved) {
+                        button.classList.remove('btn-danger');
+                        button.classList.add('btn-success');
+                        button.textContent = 'Disapprove';
+                    } else {
+                        button.classList.remove('btn-success');
+                        button.classList.add('btn-danger');
+                        button.textContent = 'Approve';
+                    }
+                } else {
+                    alert('Failed to toggle approval: ' + data.message);
+                }
+            })
+            .catch(error => console.error('Error toggling approval:', error));
+        }
+
+        // Function to delete an event
+        function deleteEvent(eventId) {
+            if (confirm("Are you sure you want to delete this event?")) {
+                fetch(`{% url 'delete_event' 0 %}`.replace('0', eventId), {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert("Event deleted successfully.");
+                        location.reload();
+                    } else {
+                        alert("Failed to delete the event.");
+                    }
+                });
+            }
+        }
+
+        // Function to view a user's profile
+        function viewUserProfile(userId) {
+            window.location.href = `{% url 'view_user_profile' 0 %}`.replace('0', userId);
+        }
+
+        // Function to ban a user
+        function banUser(userId) {
+            if (confirm("Are you sure you want to ban this user?")) {
+                fetch(`{% url 'ban_user' 0 %}`.replace('0', userId), {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert("User banned successfully.");
+                        // Update the status label
+                        const statusLabel = document.querySelector(`#user-row-${userId} .status-label`);
+                        statusLabel.textContent = "Banned"; // Update status text
+                        
+                        // Show Unban button and hide Ban button
+                        document.querySelector(`#user-row-${userId} .ban-button`).style.display = "none";
+                        document.querySelector(`#user-row-${userId} .unban-button`).style.display = "inline-block";
+                    } else {
+                        alert("Failed to ban the user.");
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+            }
+        }
+
+        // Function to unban a user
+        function unbanUser(userId) {
+            if (confirm("Are you sure you want to unban this user?")) {
+                fetch(`{% url 'unban_user' 0 %}`.replace('0', userId), {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert("User unbanned successfully.");
+                        // Update the status label
+                        const statusLabel = document.querySelector(`#user-row-${userId} .status-label`);
+                        statusLabel.textContent = "Active"; // Update status text
+                        
+                        // Show Ban button and hide Unban button
+                        document.querySelector(`#user-row-${userId} .unban-button`).style.display = "none";
+                        document.querySelector(`#user-row-${userId} .ban-button`).style.display = "inline-block";
+                    } else {
+                        alert("Failed to unban the user.");
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+            }
+        }
+
+    </script>
+
+    <!-- Point addition scripts -->
+    <script>
+    // Opening the Add Points Modal and populate user details
+    function openAddPointsModal(userId, username) {
+        document.getElementById('addPointsUserId').value = userId;
+        document.getElementById('addPointsModalLabel').textContent = `Add Points to ${username}`;
+    }
+
+    // Handling Add Points Form Submission
+    document.getElementById('addPointsForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const formData = new FormData(this);
+
+        fetch('{% url "add_points" %}', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}',
+            },
+            body: formData,
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Points added successfully!');
+                    location.reload();
+                } else {
+                    alert('Failed to add points: ' + data.message);
+                }
+            })
+            .catch(error => console.error('Error adding points:', error));
+    });
+    </script>
+{% endblock %}

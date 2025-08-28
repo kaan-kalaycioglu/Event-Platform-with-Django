@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+<!-- recommendations.html -->
+{% block content %}
+<a href="{% url 'events' %}" class="btn btn-secondary">Rotate Back to Events Page</a>
+<div class="container mt-5">
+    <h1>Personalized Recommendations</h1>
+    <p>
+        These events are recommended based on your location, interests, 
+        and the interests of events you have participated in.
+    </p>
+
+    {% if recommendations %}
+        <div class="row">
+            {% for rec in recommendations %}
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100 d-flex flex-column" data-event-id="{{ rec.event_id }}" data-event-datetime="{{ rec.event_date|date:'c' }}">
+                        <!-- Event Image -->
+                        <img src="{{ rec.event.EventPhoto.url }}" class="card-img-top" alt="{{ rec.event.EventName }}" style="height: 200px; object-fit: cover; width: 100%;"/>
+
+                        <!-- Event Card Body -->
+                        <div class="card-body flex-grow-1">
+                            <h5 class="card-title text-truncate">{{ rec.event.EventName }}</h5>
+                            <p class="card-text">
+                                <strong>Created by</strong> <a href="{% url 'public_profile' rec.event.CreatedBy.username %}">@{{ rec.event.CreatedBy.username }}</a><br>
+                                <strong>Distance from your adress:</strong> {{ rec.distance }} km<br>
+                                <p class="card-text small mb-1"><strong>Time </strong> <span class="text-danger" id="time-remaining-{{ rec.event_id }}"></span> <strong>left event to start</strong></p>
+                                <br>
+                                <strong class="text-warning">Common Interests of you and this event:</strong> 
+                                <ul style="height: 50px; max-height: 50px;">
+                                    {% for interest in rec.common_interests %}
+                                        <li class="text-info">{{ interest }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </p>
+                        </div>
+
+                        <!-- View Event Button -->
+                        <div class="card-footer bg-transparent border-0 mt-auto">
+                            <a href="{% url 'event_detail' rec.event.slug %}" class="btn btn-primary w-100">View Event</a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p>No personalized recommendations available at the moment.</p>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block js_files %}
+<!-- Calculating event remaining time -->
+<script>
+    function calculateTimeRemaining(eventDateTime) {
+        const now = new Date();
+        const timeDiff = new Date(eventDateTime) - now;
+
+        if (timeDiff <= 0) return 'Event has started';
+
+        const days = Math.floor(timeDiff / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((timeDiff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        const minutes = Math.floor((timeDiff % (1000 * 60 * 60)) / (1000 * 60));
+
+        let timeRemaining = '';
+        if (days > 0) timeRemaining += `${days} day(s) `;
+        if (days > 0 || hours > 0) timeRemaining += `${hours} hour(s) `;
+        timeRemaining += `${minutes} minute(s)`;
+
+        return timeRemaining;
+    }
+
+    // Function to update the remaining time for all events
+    function updateAllTimers() {
+        // Selecting all event cards
+        const eventCards = document.querySelectorAll('.card[data-event-id]');
+
+        eventCards.forEach(card => {
+            // Getting the event ID and event datetime from the data attributes
+            const eventId = card.getAttribute('data-event-id');
+            const eventDateTime = card.getAttribute('data-event-datetime');  // In ISO format
+            const timeElement = document.getElementById(`time-remaining-${eventId}`);  // The element to display the time
+
+            // Updating the time remaining immediately
+            function update() {
+                timeElement.textContent = calculateTimeRemaining(eventDateTime);
+            }
+
+            update();  // Update immediately
+            setInterval(update, 60000);  // Update every minute
+        });
+    }
+
+
+    // Calling updateAllTimers on page load
+    document.addEventListener('DOMContentLoaded', updateAllTimers);
+</script>
+{% endblock %}

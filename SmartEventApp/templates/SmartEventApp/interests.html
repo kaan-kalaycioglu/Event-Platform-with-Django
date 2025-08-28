@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load static %}
+<!-- interests.html -->
+{% block css_files %}
+    <link rel="stylesheet" href="{% static 'SmartEventApp/css/style.css' %}">
+{% endblock %}
+
+{% block title %}Choose Your Interests{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row">
+        {% for interest in interests %}
+            <div class="col-md-4 mb-4">
+                <div class="card h-100 shadow-sm">
+                    <!-- Interest image -->
+                    <img src="{{ interest.InterestPhoto.url }}" class="card-img-top" alt="{{ interest.InterestName }} Image" style="height: 200px; object-fit: cover;">
+
+                    <div class="card-body">
+                        <!-- Interest name and description -->
+                        <h5 class="card-title">{{ interest.InterestName }}</h5>
+                        <p class="card-text">{{ interest.InterestDescription }}</p>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block js_files %}
+    <script src="{% static 'SmartEventApp/js/script.js' %}"></script>
+{% endblock %}

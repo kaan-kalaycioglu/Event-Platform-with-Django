@@ -1,0 +1,355 @@
+{% extends "base.html" %}
+{% load static %}
+<!-- events.html -->
+{% block css_files %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1 class="h1 d-flex align-items-center">
+        <span>
+            <span class="text-success">Events</span> available at the 
+            <span class="text-primary">system</span>, created by the 
+            <span class="text-info"><b>users</b></span> for 
+            <span class="text-warning"><i>you</i></span>!
+        </span>
+        &nbsp;&nbsp;
+        <span class="h5 text-danger border border-danger border-1">First time? -></span>
+        <!-- Info Button -->
+        <button type="button" class="btn ms-3 rounded-circle border border-2" data-bs-toggle="modal" data-bs-target="#infoModal" data-bs-toggle="tooltip" title="What is this page?">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-info-circle" viewBox="0 0 16 16">
+                <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/>
+                <path d="m8.93 6.588-2.29.287-.082.38.45.083c.294.07.352.176.288.469l-.738 3.468c-.194.897.105 1.319.808 1.319.545 0 1.178-.252 1.465-.598l.088-.416c-.2.176-.492.246-.686.246-.275 0-.375-.193-.304-.533zM9 4.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0"/>
+            </svg>
+        </button>
+    </h1>
+
+    <!-- Search and Filter Section -->
+    <div>
+        <!-- Search Bar and Recommendations Button -->
+        <div class="row mb-3 pt-1">
+            <!-- Search Bar (2/3 of the row) -->
+            <div class="col-md-8">
+                <div class="input-group">
+                    <input type="text" id="searchInput" class="form-control" placeholder="🔍 Search events..." aria-label="Search events" />
+                </div>
+            </div>
+
+            <!-- Recommendations Button (1/3 of the row) -->
+            <div class="col-md-4 d-grid">
+                <a href="{% url 'personalized_recommendations' %}" class="btn btn-success">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="yellow" class="bi bi-star-fill" viewBox="0 0 16 16">
+                        <path d="M3.612 15.443c-.386.198-.824-.149-.746-.592l.83-4.73L.173 6.765c-.329-.314-.158-.888.283-.95l4.898-.696L7.538.792c.197-.39.73-.39.927 0l2.184 4.327 4.898.696c.441.062.612.636.282.95l-3.522 3.356.83 4.73c.078.443-.36.79-.746.592L8 13.187l-4.389 2.256z"/>
+                    </svg>
+                    Get Personalized Recommendations
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="yellow" class="bi bi-star-fill" viewBox="0 0 16 16">
+                        <path d="M3.612 15.443c-.386.198-.824-.149-.746-.592l.83-4.73L.173 6.765c-.329-.314-.158-.888.283-.95l4.898-.696L7.538.792c.197-.39.73-.39.927 0l2.184 4.327 4.898.696c.441.062.612.636.282.95l-3.522 3.356.83 4.73c.078.443-.36.79-.746.592L8 13.187l-4.389 2.256z"/>
+                    </svg>
+                </a>
+            </div>
+        </div>
+
+        <!-- Sort and Filter Section -->
+        <div class="card p-3 shadow-sm border-1">
+            <div class="row g-3 align-items-center">
+                <!-- Sort Dropdown -->
+                <div class="row-md-6 d-flex align-items-center">
+                    <label for="sortBy" class="form-label me-3 text-muted fw-bold">Sort Events:</label>
+                    <select id="sortBy" class="form-select">
+                        <option value="EventName">Sort by event name A-Z</option>
+                        <option value="-EventName">Sort by event name Z-A</option>
+                        <option value="EventDate">Sort by event start date Closest</option>
+                        <option value="-EventDate">Sort by event start date Farthest</option>
+                        <option value="CreatedAt">Sort by event added in system Oldest to Newest</option>
+                        <option value="-CreatedAt" selected>Sort by event added in system Newest to Oldest</option>
+                    </select>
+                    <button id="applySort" class="btn btn-outline-primary ms-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="blue" class="bi bi-filter" viewBox="0 0 16 16">
+                            <path d="M6 10.5a.5.5 0 0 1 .5-.5h3a.5.5 0 0 1 0 1h-3a.5.5 0 0 1-.5-.5m-2-3a.5.5 0 0 1 .5-.5h7a.5.5 0 0 1 0 1h-7a.5.5 0 0 1-.5-.5m-2-3a.5.5 0 0 1 .5-.5h11a.5.5 0 0 1 0 1h-11a.5.5 0 0 1-.5-.5"/>
+                        </svg>
+                        Apply Sort
+                    </button>
+                </div>
+
+                <!-- Interests Filter -->
+                <div class="mb-1" >
+                    <label class="form-label fw-bold text-muted">Filter by Interests:</label>
+                    <div id="interestsFilter" class="row row-cols-2 row-cols-md-4 g-2 border border-1" style="height: 120px; max-height: 120px; overflow: auto;">
+                        {% for interest in interests %}
+                        <div class="col">
+                            <div class="form-check form-switch">
+                                <input 
+                                    class="form-check-input interest-checkbox" 
+                                    type="checkbox" 
+                                    value="{{ interest.id }}" 
+                                    id="interest_{{ interest.id }}" 
+                                />
+                                <label class="form-check-label text-truncate" for="interest_{{ interest.id }}" style="max-width: 150px;">
+                                    {{ interest.InterestName }}
+                                </label>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Event List -->
+    <div id="eventList" class="row pt-1">
+        <!-- Event cards will be dynamically rendered here -->
+    </div>
+</div>
+
+<!-- Info Modal -->
+<div class="modal fade" id="infoModal" tabindex="-1" aria-labelledby="infoModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="infoModalLabel">About This Page</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>This page allows you to explore events created by users within the system. You can:</p>
+                <ul>
+                    <li>
+                        🔍<b>Search:</b> Find events using the search bar.
+                    </li>
+                    <li>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="blue" class="bi bi-filter-circle" viewBox="0 0 16 16">
+                            <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/>
+                            <path d="M7 11.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 0 1h-1a.5.5 0 0 1-.5-.5m-2-3a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5m-2-3a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5"/>
+                        </svg>
+                        <b>Sort:</b> Arrange events by name, date, or creation time.
+                    </li>
+                    <li>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-funnel" viewBox="0 0 16 16">
+                            <path d="M1.5 1.5A.5.5 0 0 1 2 1h12a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-.128.334L10 8.692V13.5a.5.5 0 0 1-.342.474l-3 1A.5.5 0 0 1 6 14.5V8.692L1.628 3.834A.5.5 0 0 1 1.5 3.5zm1 .5v1.308l4.372 4.858A.5.5 0 0 1 7 8.5v5.306l2-.666V8.5a.5.5 0 0 1 .128-.334L13.5 3.308V2z"/>
+                        </svg>
+                        <b>Filter by Interests:</b> Use the checkboxes to narrow down events matching interests you adjusted via check bar.
+                    </li>
+                    <li>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="yellow" class="bi bi-star-fill" viewBox="0 0 16 16">
+                            <path d="M3.612 15.443c-.386.198-.824-.149-.746-.592l.83-4.73L.173 6.765c-.329-.314-.158-.888.283-.95l4.898-.696L7.538.792c.197-.39.73-.39.927 0l2.184 4.327 4.898.696c.441.062.612.636.282.95l-3.522 3.356.83 4.73c.078.443-.36.79-.746.592L8 13.187l-4.389 2.256z"/>
+                        </svg>
+                        <b>Personalized Recommendations:</b> Click the button to see events curated just for you.
+                    </li>
+                </ul>
+                <p>Enjoy exploring and participating in the events!</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block js_files %}
+<script type="application/json" id="events-data">
+    {{ events|safe }}
+</script>
+
+<!-- Render events, calculate distance, calculate time remaining -->
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+
+        const eventList = document.getElementById('eventList');
+        const searchInput = document.getElementById('searchInput');
+        const sortBy = document.getElementById('sortBy');
+        const applySortButton = document.getElementById('applySort');
+        const interestCheckboxes = document.querySelectorAll('.interest-checkbox');
+
+        // Extract user coordinates from Django variables
+        const userLat = '{{ user_coordinates.latitude }}';
+        const userLng = '{{ user_coordinates.longitude }}';
+
+        // Function to calculate distance using the Haversine formula
+        function calculateDistance(lat1, lng1, lat2, lng2) {
+            const toRad = (value) => (value * Math.PI) / 180;
+            const R = 6371; // Radius of the Earth in km
+            const dLat = toRad(lat2 - lat1);
+            const dLng = toRad(lng2 - lng1);
+            const a =
+                Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+                Math.sin(dLng / 2) * Math.sin(dLng / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            return R * c; // Distance in km
+        }
+
+        // Function to calculate time remaining
+        function calculateTimeRemaining(eventDateTime) {
+            const now = new Date();
+            const timeDiff = new Date(eventDateTime) - now;
+
+            if (timeDiff <= 0) return 'Event has started';
+
+            const days = Math.floor(timeDiff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((timeDiff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((timeDiff % (1000 * 60 * 60)) / (1000 * 60));
+
+            let timeRemaining = '';
+            if (days > 0) timeRemaining += `${days} day(s) `;
+            if (days > 0 || hours > 0) timeRemaining += `${hours} hour(s) `;
+            timeRemaining += `${minutes} minute(s)`;
+
+            return timeRemaining;
+        }
+
+        // Function to update the timer every minute
+        function updateTimer(eventId, eventDateTime) {
+            const timeElement = document.getElementById(`time-remaining-${eventId}`);
+
+            function update() {
+                timeElement.textContent = calculateTimeRemaining(eventDateTime);
+            }
+
+            update(); // Update immediately
+            setInterval(update, 60000); // Update every minute
+        }
+
+        // Function to render event cards
+        function renderEvents(events) {
+            const eventList = document.getElementById('eventList');
+            eventList.innerHTML = ''; // Clear current events
+
+            if (events.length === 0) {
+                // Display "no events found" message
+                eventList.innerHTML = `
+                    <div class="col-12 text-center my-5" style="height: 300px; max-height: 300px">
+                        <h4 class="text-muted">No events found based on the selected criteria.</h4>
+                        <p class="text-muted">Try adjusting your search or filters to find more events.</p>
+                    </div>`;
+                return;
+            }
+
+            events.forEach((event) => {
+                const distance = calculateDistance(userLat, userLng, event.latitude, event.longitude).toFixed(2);
+
+                const eventCard = `
+                <div class="col-md-4 mb-3">
+                    <div class="card h-100 shadow-sm border-1">
+                        <div class="card-img-top position-relative overflow-hidden" style="height: 150px;" onclick="window.location='/events/event/${event.slug}';" data-bs-toggle="tooltip" title="Click this event photo to see its detail page.">
+                            <img src="${event.photo}" alt="${event.name}" class="img-fluid rounded-top w-100 h-100" style="object-fit: cover;">
+                            <span class="badge bg-primary position-absolute top-0 start-0 m-2" data-bs-toggle="tooltip" title="Distance from your address.">
+                                ${distance} km away
+                            </span>
+                        </div>
+                        <div class="card-body">
+                            <h5 class="card-title text-truncate mb-2" title="${event.name}"><strong>${event.name}</strong></h5>
+                            <p class="card-text small mb-1 text-warning">Event created in the system at ${event.created_at}</p>
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <p class="card-text small mb-0">
+                                    <strong>Event Date:</strong> ${event.date} <br>
+                                    <strong>Event Time:</strong> ${event.time}
+                                </p>
+                            </div>
+                            <p class="card-text small mb-1"><span class="text-danger" id="time-remaining-${event.id}"></span> left</p> 
+                            <p class="card-text text-info small"><strong>Your participation status:</strong> ${event.participation_status}</p>
+                        </div>
+                        <div class="card-footer d-flex justify-content-between align-items-center">
+                            <small class="text-truncate text-muted" data-bs-toggle="tooltip" title="This event created by this user.">By 
+                                <a href="/profile/${event.created_by}/" class="text-decoration-none text-primary">
+                                    @${event.created_by}
+                                </a>
+                            </small>
+                            
+                            <div data-bs-toggle="tooltip" title="This event is liked by this many users.">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="cyan" class="bi bi-hand-thumbs-up-fill" viewBox="0 0 16 16">
+                                    <path d="M6.956 1.745C7.021.81 7.908.087 8.864.325l.261.066c.463.116.874.456 1.012.965.22.816.533 2.511.062 4.51a10 10 0 0 1 .443-.051c.713-.065 1.669-.072 2.516.21.518.173.994.681 1.2 1.273.184.532.16 1.162-.234 1.733q.086.18.138.363c.077.27.113.567.113.856s-.036.586-.113.856c-.039.135-.09.273-.16.404.169.387.107.819-.003 1.148a3.2 3.2 0 0 1-.488.901c.054.152.076.312.076.465 0 .305-.089.625-.253.912C13.1 15.522 12.437 16 11.5 16H8c-.605 0-1.07-.081-1.466-.218a4.8 4.8 0 0 1-.97-.484l-.048-.03c-.504-.307-.999-.609-2.068-.722C2.682 14.464 2 13.846 2 13V9c0-.85.685-1.432 1.357-1.615.849-.232 1.574-.787 2.132-1.41.56-.627.914-1.28 1.039-1.639.199-.575.356-1.539.428-2.59z"/>
+                                </svg>
+                                <span id="likers-count-event-${event.id}" style="transform: translateX(-10px);"></span>
+                            </div>
+
+                            <div data-bs-toggle="tooltip" title="This event is favorited by this many users.">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="red" class="bi bi-heart-fill" viewBox="0 0 16 16">
+                                    <path fill-rule="evenodd" d="M8 1.314C12.438-3.248 23.534 4.735 8 15-7.534 4.736 3.562-3.248 8 1.314"/>
+                                </svg>
+                                <span id="favoriters-count-event-${event.id}" style="transform: translateX(-10px);"></span>
+                            </div>
+
+                            <a href="/events/event/${event.slug}" class="btn btn-sm btn-outline-primary" "tooltip" title="Click to go to this events detail page where you can join to event or discuss about it!">Details</a>
+                        </div>
+                    </div>
+                </div>`;
+                eventList.insertAdjacentHTML('beforeend', eventCard);
+
+                display_event_likers_n_favoriters(event.id)
+
+                // Start the timer
+                updateTimer(event.id, event.date + 'T' + event.time);
+            });
+        }
+        
+        function fetchEvents() {
+            const search = searchInput.value;
+            const sort = sortBy.value || "-CreatedAt";  // Default to newest first
+            const selectedInterests = Array.from(interestCheckboxes)
+                .filter(checkbox => checkbox.checked)
+                .map(checkbox => checkbox.value);
+
+            const params = new URLSearchParams({
+                search,
+                sort_by: sort,
+            });
+
+            // Only include interests in the query if at least one checkbox is selected
+            if (selectedInterests.length > 0) {
+                params.append('interests', selectedInterests.join(','));
+            }
+
+            fetch(`/events/?${params.toString()}`, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            })
+                .then(response => response.json())
+                .then(data => renderEvents(data.events))
+                .catch(error => console.error('Error fetching events:', error));
+        }
+
+        // Event Listeners
+        searchInput.addEventListener('input', fetchEvents);
+        applySortButton.addEventListener('click', fetchEvents);
+        interestCheckboxes.forEach(checkbox => checkbox.addEventListener('change', fetchEvents));
+
+        // Initial rendering of events on page load
+        fetchEvents()
+    });
+</script>
+
+<!-- Like and favorite count script -->
+<script>
+    // Displaying like and favorite count
+    function display_event_likers_n_favoriters(event_id) {
+        fetch(`/events/${event_id}/likers/`)
+            .then(response => response.json())
+            .then(data => {
+                // Updating the likers count
+                const likersCountElement = document.getElementById(`likers-count-event-${event_id}`);
+                if (likersCountElement) {
+                    likersCountElement.textContent = `${data.likers.length} likes`;
+                }
+            })
+            .catch(err => {
+                console.error('Error fetching likers:', err);
+            });
+
+        fetch(`/events/${event_id}/favoriters/`)
+            .then(response => response.json())
+            .then(data => {
+                // Updating the favoriters count
+                const favoritersCountElement = document.getElementById(`favoriters-count-event-${event_id}`);
+                if (favoritersCountElement) {
+                    favoritersCountElement.textContent = `${data.favoriters.length} favorites`;
+                }
+            })
+            .catch(err => {
+                console.error('Error fetching favoriters:', err);
+            });
+    }
+</script>
+
+{% endblock %}

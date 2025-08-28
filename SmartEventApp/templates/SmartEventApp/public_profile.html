@@ -1,0 +1,338 @@
+{% extends "base.html" %}
+{% load static %}
+<!-- public_profile.html -->
+{% block css_files %}
+    <link rel="stylesheet" href="{% static 'SmartEventApp/css/style.css' %}">
+    <style>
+        .profile-header {
+            display: flex;
+            align-items: center;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        .profile-header img {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            margin-right: 20px;
+            object-fit: cover;
+        }
+        .event-card, .interest-item {
+            margin-bottom: 15px;
+        }
+    </style>
+{% endblock %}
+
+{% block title %}{{ viewed_user.username }}'s Profile{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Profile Header -->
+    <div class="d-flex align-items-center p-3 rounded mb-3 shadow-sm border border-2 position-relative">
+        <img src="{{ user_attributes.UserPhoto }}" class="rounded-circle me-3 border" alt="{{ viewed_user.username }} Profile Picture" style="width: 200px; height: 200px; object-fit: cover; border-width: 3px;">
+        <div>
+            <h1 class="h4 mb-1">{{ user_attributes.UserFirstName }} {{ user_attributes.UserLastName }}</h1>
+            <p class="text-muted mb-2">@{{ viewed_user.username }}</p>
+        </div>
+
+        <div class="position-absolute top-0 end-0 text-muted me-3 mb-2">
+            <div class="text-end">
+                <button type="button" class="btn btn-outline-warning" data-bs-toggle="modal" data-bs-target="#pointsModal">
+                    Total Points: {{ total_points }}
+                </button>
+            </div>
+        </div>
+
+        <div class="position-absolute center-25 end-0 text-muted me-3 mb-2" style="transform:translateY(60px);">
+            <button id="follow-btn" class="btn btn-outline-primary" data-user-id="{{ viewed_user.id }}" style="width: 120px; height: 40px;">
+                {% if is_following %}
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-person-plus-fill" viewBox="0 0 16 16">
+                        <path d="M1 14s-1 0-1-1 1-4 6-4 6 3 6 4-1 1-1 1zm5-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6"/>
+                        <path fill-rule="evenodd" d="M13.5 5a.5.5 0 0 1 .5.5V7h1.5a.5.5 0 0 1 0 1H14v1.5a.5.5 0 0 1-1 0V8h-1.5a.5.5 0 0 1 0-1H13V5.5a.5.5 0 0 1 .5-.5"/>
+                    </svg>
+                    Unfollow
+                {% else %}
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-person-plus" viewBox="0 0 16 16">
+                        <path d="M6 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6m2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0m4 8c0 1-1 1-1 1H1s-1 0-1-1 1-4 6-4 6 3 6 4m-1-.004c-.001-.246-.154-.986-.832-1.664C9.516 10.68 8.289 10 6 10s-3.516.68-4.168 1.332c-.678.678-.83 1.418-.832 1.664z"/>
+                        <path fill-rule="evenodd" d="M13.5 5a.5.5 0 0 1 .5.5V7h1.5a.5.5 0 0 1 0 1H14v1.5a.5.5 0 0 1-1 0V8h-1.5a.5.5 0 0 1 0-1H13V5.5a.5.5 0 0 1 .5-.5"/>
+                    </svg>
+                    Follow
+                {% endif %}
+            </button>
+    
+            <button class="btn btn-secondary" data-bs-toggle="modal" data-bs-target="#followersModal">
+                Followers <span id="followers-count">(0)</span>
+            </button>
+    
+            <button class="btn btn-secondary" data-bs-toggle="modal" data-bs-target="#followingsModal">
+                Following <span id="followings-count">(0)</span>
+            </button>
+        </div>
+        
+        <small class="position-absolute bottom-0 end-0 text-muted me-3 mb-2">
+            Joined on {{ user.date_joined|date:"F j, Y" }}
+        </small>
+    </div>    
+
+    <div class="row">
+        <!-- User Events -->
+        <div class="col-md-4 border border-1" style="height: 600px; max-height: 600px; overflow-y: auto;">
+            <h3>User's Events</h3>
+            {% for event in user_events %}
+            <div class="card event-card">
+                <img src="{{ event.EventPhoto.url }}" class="card-img-top" alt="{{ event.EventName }}" style="height: 200px; object-fit: cover;">
+                <div class="card-body">
+                    <h5 class="card-title">{{ event.EventName }}</h5>
+                    <p class="card-text"><strong>Date:</strong> {{ event.EventDate }} <strong>Time:</strong> {{ event.EventTime|date:"H:i" }}</p>
+                    <p class="card-text"><strong>Location:</strong> {{ event.EventLocationName }}</p>
+                    <a href="{% url 'event_detail' event.slug %}" class="btn btn-primary btn-sm">View Details</a>
+                </div>
+            </div>
+            {% empty %}
+            <p class="text-muted">No events created by this user.</p>
+            {% endfor %}
+        </div>
+
+        <!-- Participated Events -->
+        <div class="col-md-4 border border-1" style="height: 600px; max-height: 600px; overflow-y: auto;">
+            <h3>Participating Events</h3>
+            {% for participation in participating_events %}
+                <div class="card event-card">
+                    <img src="{{ participation.EventID.EventPhoto.url }}" class="card-img-top" alt="{{ participation.EventID.EventName }}" style="height: 200px; object-fit: cover;">
+                    <div class="card-body">
+                        <h5 class="card-title">{{ participation.EventID.EventName }}</h5>
+                        <p class="card-text"><strong>Date:</strong> {{ participation.EventID.EventDate }} <strong>Time:</strong> {{ participation.EventID.EventTime|date:"H:i" }}</p>
+                        <p class="card-text"><small>Created by user</small>
+                            <a href="{% url 'public_profile' participation.EventID.CreatedBy.username %}">@{{ participation.EventID.CreatedBy.username }}</a>
+                        </p>
+                        <a href="{% url 'event_detail' participation.EventID.slug %}" class="btn btn-primary btn-sm">View Details</a>
+                    </div>
+                </div>
+            {% empty %}
+                <p class="text-muted">This user is not participating in any events.</p>
+            {% endfor %}
+        </div>
+
+        <!-- Interests -->
+        <div class="col-md-4 border border-1" style="height: 600px; max-height: 600px; overflow-y: auto;">
+            <h2 class="h5 mb-3">
+                User Interests
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="yellow" class="bi bi-stars" viewBox="0 0 16 16">
+                    <path d="M7.657 6.247c.11-.33.576-.33.686 0l.645 1.937a2.89 2.89 0 0 0 1.829 1.828l1.936.645c.33.11.33.576 0 .686l-1.937.645a2.89 2.89 0 0 0-1.828 1.829l-.645 1.936a.361.361 0 0 1-.686 0l-.645-1.937a2.89 2.89 0 0 0-1.828-1.828l-1.937-.645a.361.361 0 0 1 0-.686l1.937-.645a2.89 2.89 0 0 0 1.828-1.828zM3.794 1.148a.217.217 0 0 1 .412 0l.387 1.162c.173.518.579.924 1.097 1.097l1.162.387a.217.217 0 0 1 0 .412l-1.162.387A1.73 1.73 0 0 0 4.593 5.69l-.387 1.162a.217.217 0 0 1-.412 0L3.407 5.69A1.73 1.73 0 0 0 2.31 4.593l-1.162-.387a.217.217 0 0 1 0-.412l1.162-.387A1.73 1.73 0 0 0 3.407 2.31zM10.863.099a.145.145 0 0 1 .274 0l.258.774c.115.346.386.617.732.732l.774.258a.145.145 0 0 1 0 .274l-.774.258a1.16 1.16 0 0 0-.732.732l-.258.774a.145.145 0 0 1-.274 0l-.258-.774a1.16 1.16 0 0 0-.732-.732L9.1 2.137a.145.145 0 0 1 0-.274l.774-.258c.346-.115.617-.386.732-.732z"/>
+                </svg>
+            </h2>
+            
+            <div class="d-grid gap-3" style="grid-template-columns: repeat(2, 1fr);">
+                {% for interest in user_interests %}
+                    <div class="d-flex align-items-center shadow-sm p-2 border rounded position-relative">
+                        <img src="{{ interest.InterestID.InterestPhoto.url }}" alt="{{ interest.InterestID.InterestName }} Image" class="rounded me-2" style="width: 50px; height: 50px; object-fit: cover;">
+                        <p class="mb-0 fw-bold">{{ interest.InterestID.InterestName }}</p>
+                        <button 
+                            class="border border-1 border-rounded position-absolute top-0 end-0" 
+                            data-bs-toggle="modal" 
+                            data-bs-target="#infoModal_{{ interest.InterestID.id }}">
+                            ?
+                        </button>
+                    </div>
+            
+                    <!-- Info Modal for Each Interest -->
+                    <div class="modal fade" id="infoModal_{{ interest.InterestID.id }}" tabindex="-1" aria-labelledby="infoModalLabel_{{ interest.InterestID.id }}" aria-hidden="true">
+                        <div class="modal-dialog">
+                            <div class="modal-content" style="max-height: 450px;">
+                                <div class="modal-header">
+                                    <h5 class="modal-title" id="infoModalLabel_{{ interest.InterestID.id }}">{{ interest.InterestID.InterestName }}</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <img src="{{ interest.InterestID.InterestPhoto.url }}" alt="{{ interest.InterestID.InterestName }} Image" class="img-fluid rounded mb-3">
+                                    <p>{{ interest.InterestID.InterestDescription }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% empty %}
+                    <p class="text-muted">This user has selected no interests.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Followers Modal -->
+<div id="followersModal" class="modal fade" tabindex="-1" aria-labelledby="followersModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="followersModalLabel">Followers</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Loading...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Following Modal -->
+<div id="followingsModal" class="modal fade" tabindex="-1" aria-labelledby="followingsModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="followingsModalLabel">Followings</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Loading...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block js_files %}
+<!-- The followers-following modal script and follow button script -->
+<script>
+    // Followers-following modal script
+    document.addEventListener("DOMContentLoaded", function () {
+        const userId = "{{ viewed_user.id }}"; // Replace with dynamic user ID
+
+        // Fetching and rendering followers data
+        fetch(`/user/${userId}/followers/`)
+            .then(response => response.json())
+            .then(data => {
+                let followersHtml = '';
+                if (data.followers.length === 0) {
+                    followersHtml = '<p class="text-muted">No followers yet.</p>';
+                } else {
+                    data.followers.forEach(follower => {
+                        followersHtml += `
+                            <div class="d-flex align-items-center mb-2">
+                                <img src="${follower.photo_url || '/static/default-profile.png'}" 
+                                    class="rounded-circle me-2" 
+                                    style="width: 50px; height: 50px; object-fit: cover;" 
+                                    alt="${follower.username}">
+                                <div>
+                                    <a href="${follower.profile_url}" class="fw-bold">@${follower.username}</a>
+                                    <div class="text-muted"><small>Started to follow at ${follower.followed_at}</small></div>
+                                </div>
+                            </div>`;
+                    });
+                }
+                // Populating modal content and update button count
+                document.querySelector('#followersModal .modal-body').innerHTML = followersHtml;
+                document.querySelector('#followers-count').textContent = `(${data.followers.length})`;
+            })
+            .catch(() => {
+                alert('Failed to load followers.');
+            });
+
+        // Fetching and render followings data
+        fetch(`/user/${userId}/following/`)
+            .then(response => response.json())
+            .then(data => {
+                let followingsHtml = '';
+                if (data.following.length === 0) {
+                    followingsHtml = '<p class="text-muted">No followings yet.</p>';
+                } else {
+                    data.following.forEach(following => {
+                        followingsHtml += `
+                            <div class="d-flex align-items-center mb-2">
+                                <img src="${following.photo_url || '/static/default-profile.png'}" 
+                                    class="rounded-circle me-2" 
+                                    style="width: 50px; height: 50px; object-fit: cover;" 
+                                    alt="${following.username}">
+                                <div>
+                                    <a href="${following.profile_url}" class="fw-bold">@${following.username}</a>
+                                    <div class="text-muted"><small>Started to follow at ${following.followed_at}</small></div>
+                                </div>
+                            </div>`;
+                    });
+                }
+                // Populating modal content and update button count
+                document.querySelector('#followingsModal .modal-body').innerHTML = followingsHtml;
+                document.querySelector('#followings-count').textContent = `(${data.following.length})`;
+            })
+            .catch(() => {
+                alert('Failed to load followings.');
+            });
+    });
+
+    // Follow button script
+    document.addEventListener("DOMContentLoaded", function () {
+        const followBtn = document.querySelector("#follow-btn");
+        const userId = "{{ viewed_user.id }}";
+        const followersCountEl = document.querySelector("#followers-count");
+        const followingsCountEl = document.querySelector("#followings-count");
+
+        if (followBtn) {
+            followBtn.addEventListener("click", function () {
+                fetch(`/user/${userId}/follow/`, {
+                    method: "POST",
+                    headers: {
+                        "X-CSRFToken": "{{ csrf_token }}",
+                        "Content-Type": "application/json",
+                    },
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.status === "followed") {
+                            followBtn.innerHTML = `
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-person-plus-fill" viewBox="0 0 16 16">
+                                <path d="M1 14s-1 0-1-1 1-4 6-4 6 3 6 4-1 1-1 1zm5-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6"/>
+                                <path fill-rule="evenodd" d="M13.5 5a.5.5 0 0 1 .5.5V7h1.5a.5.5 0 0 1 0 1H14v1.5a.5.5 0 0 1-1 0V8h-1.5a.5.5 0 0 1 0-1H13V5.5a.5.5 0 0 1 .5-.5"/>
+                            </svg>
+                            Unfollow
+                            `;
+                        } else if (data.status === "unfollowed") {
+                            followBtn.innerHTML = `
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-person-plus" viewBox="0 0 16 16">
+                                <path d="M6 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6m2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0m4 8c0 1-1 1-1 1H1s-1 0-1-1 1-4 6-4 6 3 6 4m-1-.004c-.001-.246-.154-.986-.832-1.664C9.516 10.68 8.289 10 6 10s-3.516.68-4.168 1.332c-.678.678-.83 1.418-.832 1.664z"/>
+                                <path fill-rule="evenodd" d="M13.5 5a.5.5 0 0 1 .5.5V7h1.5a.5.5 0 0 1 0 1H14v1.5a.5.5 0 0 1-1 0V8h-1.5a.5.5 0 0 1 0-1H13V5.5a.5.5 0 0 1 .5-.5"/>
+                            </svg>
+                            Follow
+                            `;
+                        }
+
+                        // Fetching and rendering followers data
+                        fetch(`/user/${userId}/followers/`)
+                            .then(response => response.json())
+                            .then(data => {
+                                let followersHtml = '';
+                                if (data.followers.length === 0) {
+                                    followersHtml = '<p class="text-muted">No followers yet.</p>';
+                                } else {
+                                    data.followers.forEach(follower => {
+                                        followersHtml += `
+                                            <div class="d-flex align-items-center mb-2">
+                                                <img src="${follower.photo_url || '/static/default-profile.png'}" 
+                                                    class="rounded-circle me-2" 
+                                                    style="width: 50px; height: 50px; object-fit: cover;" 
+                                                    alt="${follower.username}">
+                                                <div>
+                                                    <a href="${follower.profile_url}" class="fw-bold">@${follower.username}</a>
+                                                    <div class="text-muted"><small>Started to follow at ${follower.followed_at}</small></div>
+                                                </div>
+                                            </div>`;
+                                    });
+                                }
+                                // Populating modal content and update button count
+                                document.querySelector('#followersModal .modal-body').innerHTML = followersHtml;
+                                document.querySelector('#followers-count').textContent = `(${data.followers.length})`;
+                            })
+                            .catch(() => {
+                                alert('Failed to load followers.');
+                            });
+                    })
+                    .catch(error => {
+                        alert("An error occurred while updating follow status.");
+                        console.error(error);
+                    });
+            });
+        }
+    });
+</script>
+{% endblock %}

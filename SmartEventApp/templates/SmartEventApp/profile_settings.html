@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% load static %}
+<!-- profile_settings.html -->
+{% block title %}Profile Settings{% endblock %}
+
+{% block css_files %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+<style>
+    .profile-header { display: flex; align-items: center; margin-bottom: 1rem; }
+    .profile-photo { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; }
+    .profile-info { margin-left: 20px; }
+    .btn-edit { margin-left: auto; }
+    .edit-section { margin-top: 2rem; }
+    #addressMap { height: 300px; margin-top: 15px; }
+    #pointsModal .modal-dialog {
+        width: 40% !important;
+        height: 35% !important;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Profile Header Section -->
+    <div class="d-flex align-items-center p-3 rounded mb-1 shadow-sm border border-2 position-relative">
+        <img src="{{ user_attributes.UserPhoto.url }}" class="rounded-circle me-3 border" alt="{{ user.username }} Profile Picture" style="width: 200px; height: 200px; object-fit: cover; border-width: 3px;">
+        <div>
+            <h1 class="h4 mb-1">{{ user_attributes.UserFirstName }} {{ user_attributes.UserLastName }}</h1>
+            <p class="text-muted mb-2">@{{ user.username }}</p>
+            <div class="btn-group" role="group">
+                <!-- View Profile link -->
+                <a href="{% url 'profile' %}" class="btn btn-outline-info btn-sm">
+                    View Profile
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-person-circle" viewBox="0 0 16 16">
+                        <path d="M11 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/>
+                        <path fill-rule="evenodd" d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8m8-7a7 7 0 0 0-5.468 11.37C3.242 11.226 4.805 10 8 10s4.757 1.225 5.468 2.37A7 7 0 0 0 8 1"/>
+                    </svg>
+                </a>
+                <!-- Settings link -->
+                <a href="{% url 'profile_settings' %}" class="btn btn-outline-secondary btn-sm active">
+                    Settings
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-gear" viewBox="0 0 16 16">
+                        <path d="M8 4.754a3.246 3.246 0 1 0 0 6.492 3.246 3.246 0 0 0 0-6.492M5.754 8a2.246 2.246 0 1 1 4.492 0 2.246 2.246 0 0 1-4.492 0"/>
+                        <path d="M9.796 1.343c-.527-1.79-3.065-1.79-3.592 0l-.094.319a.873.873 0 0 1-1.255.52l-.292-.16c-1.64-.892-3.433.902-2.54 2.541l.159.292a.873.873 0 0 1-.52 1.255l-.319.094c-1.79.527-1.79 3.065 0 3.592l.319.094a.873.873 0 0 1 .52 1.255l-.16.292c-.892 1.64.901 3.434 2.541 2.54l.292-.159a.873.873 0 0 1 1.255.52l.094.319c.527 1.79 3.065 1.79 3.592 0l.094-.319a.873.873 0 0 1 1.255-.52l.292.16c1.64.893 3.434-.902 2.54-2.541l-.159-.292a.873.873 0 0 1 .52-1.255l.319-.094c1.79-.527 1.79-3.065 0-3.592l-.319-.094a.873.873 0 0 1-.52-1.255l.16-.292c.893-1.64-.902-3.433-2.541-2.54l-.292.159a.873.873 0 0 1-1.255-.52zm-2.633.283c.246-.835 1.428-.835 1.674 0l.094.319a1.873 1.873 0 0 0 2.693 1.115l.291-.16c.764-.415 1.6.42 1.184 1.185l-.159.292a1.873 1.873 0 0 0 1.116 2.692l.318.094c.835.246.835 1.428 0 1.674l-.319.094a1.873 1.873 0 0 0-1.115 2.693l.16.291c.415.764-.42 1.6-1.185 1.184l-.291-.159a1.873 1.873 0 0 0-2.693 1.116l-.094.318c-.246.835-1.428.835-1.674 0l-.094-.319a1.873 1.873 0 0 0-2.692-1.115l-.292.16c-.764.415-1.6-.42-1.184-1.185l.159-.291A1.873 1.873 0 0 0 1.945 8.93l-.319-.094c-.835-.246-.835-1.428 0-1.674l.319-.094A1.873 1.873 0 0 0 3.06 4.377l-.16-.292c-.415-.764.42-1.6 1.185-1.184l.292.159a1.873 1.873 0 0 0 2.692-1.115z"/>
+                    </svg>
+                </a>
+            </div>
+        </div>
+
+        <div class="position-absolute top-0 end-0 text-muted me-3 mb-2">
+            <div class="text-end">
+                <button type="button" class="btn btn-outline-warning" data-bs-toggle="modal" data-bs-target="#pointsModal">
+                    Total Points: {{ total_points }}
+                </button>
+            </div>
+        </div>
+
+        <!-- Account Creation Date - Positioned at the bottom right of the header -->
+        <small class="position-absolute bottom-0 end-0 text-muted me-3 mb-2">
+            Joined on {{ user.date_joined|date:"F j, Y" }}
+        </small>
+    </div>
+
+    <div class="row">
+        <!-- Button Group Column (1/3 width) -->
+        <div class="col-md-3 d-flex flex-column" style="margin-top: 10%">
+            <div class="btn-group-vertical w-100">
+                <a href="{% url 'profile_settings_edit' %}" class="btn btn-warning mb-2 w-100">Edit Profile</a>
+                <a href="{% url 'delete_account' %}" class="btn btn-danger w-100" onclick="return confirm('Are you sure you want to delete your account? This action is irreversible.')">Delete Account</a>
+            </div>
+        </div>
+
+        <!-- Profile Details Column (2/3 width) -->
+        <div class="col-md-9">
+            <!-- Profile Details Section -->
+            <h4>Profile Information</h4>
+            <ul class="list-group list-group-flush mb-4">
+                <li class="list-group-item"><strong>First Name:</strong> {{ user_attributes.UserFirstName }}</li>
+                <li class="list-group-item"><strong>Last Name:</strong> {{ user_attributes.UserLastName }}</li>
+                <li class="list-group-item"><strong>Email:</strong> {{ user.email }}</li>
+                <li class="list-group-item d-flex align-items-center">
+                    <strong class="me-2">Gender:</strong> 
+                    {% if user_attributes.UserGender == "male" %}
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-gender-male" viewBox="0 0 16 16">
+                            <path fill-rule="evenodd" d="M9.5 2a.5.5 0 0 1 0-1h5a.5.5 0 0 1 .5.5v5a.5.5 0 0 1-1 0V2.707L9.871 6.836a5 5 0 1 1-.707-.707L13.293 2zM6 6a4 4 0 1 0 0 8 4 4 0 0 0 0-8"/>
+                        </svg>
+                        <span class="ms-2">Male</span>
+                    {% elif user_attributes.UserGender == "female" %}
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-gender-female" viewBox="0 0 16 16">
+                            <path fill-rule="evenodd" d="M8 1a4 4 0 1 0 0 8 4 4 0 0 0 0-8M3 5a5 5 0 1 1 5.5 4.975V12h2a.5.5 0 0 1 0 1h-2v2.5a.5.5 0 0 1-1 0V13h-2a.5.5 0 0 1 0-1h2V9.975A5 5 0 0 1 3 5"/>
+                        </svg>
+                        <span class="ms-2">Female</span>
+                    {% else %}
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-gender-neuter" viewBox="0 0 16 16">
+                            <path fill-rule="evenodd" d="M8 1a4 4 0 1 0 0 8 4 4 0 0 0 0-8M3 5a5 5 0 1 1 5.5 4.975V15.5a.5.5 0 0 1-1 0V9.975A5 5 0 0 1 3 5"/>
+                        </svg>
+                        <span class="ms-2">Not Specified</span>
+                    {% endif %}
+                </li>
+                <li class="list-group-item"><strong>Date of Birth:</strong> {{ user_attributes.UserDateOfBirth|date:"F j, Y" }}</li>
+                <li class="list-group-item"><strong>Telephone:</strong> {{ user_attributes.UserTelephoneNumber }}</li>
+                <li class="list-group-item"><strong>Address:</strong> {{ user_attributes.UserAddressStreet }}, {{ user_attributes.UserAddressCity }}, {{ user_attributes.UserAddressZipCode }}</li>
+                <div id="addressMap" style="height: 300px; border-radius: 8px; margin-top: 20px;"></div>
+
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- Points Modal -->
+<div class="modal fade" id="pointsModal" tabindex="-1" aria-labelledby="pointsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="pointsModalLabel">Point Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                {% if user_points %}
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Points</th>
+                                <th>Reason</th>
+                                <th>Details</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for point in user_points %}
+                                <tr>
+                                    <td>{{ point.EarnedAt|date:"F j, Y H:i" }}</td>
+                                    <td>{{ point.PointAmount }}</td>
+                                    <td>{{ point.get_Reason_display }}</td>
+                                    <td>{{ point.Details|default:"-" }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <p class="text-muted">You don't have any points yet.</p>
+                {% endif %}
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block js_files %}
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            var map = L.map('addressMap', { zoomControl: false, dragging: false, scrollWheelZoom: false }).setView(
+                ['{{ user_attributes.UserAddressLatitude }}', '{{ user_attributes.UserAddressLongitude }}'], 13
+            );
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+
+            // Static Marker without interactivity
+            L.marker(['{{ user_attributes.UserAddressLatitude }}', '{{ user_attributes.UserAddressLongitude }}']).addTo(map);
+        });
+    </script>
+{% endblock %}

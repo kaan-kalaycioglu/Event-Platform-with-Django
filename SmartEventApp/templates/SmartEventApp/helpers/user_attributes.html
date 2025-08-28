@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% load static %}
+<!-- helpers/user_attributes.html -->
+{% block css_files %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine/dist/leaflet-routing-machine.css" />
+<link rel="stylesheet" href="{% static 'SmartEventApp/css/style.css' %}">
+{% endblock %}
+
+{% block title %} Complete Your Profile {% endblock %}
+
+{% block content %}
+<div class="container my-1">
+    <div class="alert alert-warning" role="alert">
+        <strong>Notice:</strong> Please complete your profile to access all features on the website.
+    </div>
+
+    <div class="card shadow">
+        <div class="card-header bg-primary text-white">
+            <h5 class="card-title mb-0">Complete Your Profile</h5>
+        </div>
+        <div class="card-body">
+            <form action="{% url 'add_user_attributes' %}" method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                <div class="row">
+                    <!-- Form fields (two-column layout) -->
+                    <div class="col-md-6">
+                        <!-- User Info Fields -->
+                        <div class="mb-3">
+                            <label for="user_name" class="form-label">First Name</label>
+                            <input type="text" name="user_name" class="form-control" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="user_surname" class="form-label">Last Name</label>
+                            <input type="text" name="user_surname" class="form-control" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="user_gender" class="form-label">Gender</label>
+                            <select name="user_gender" class="form-select" required>
+                                <option value="">Select</option>
+                                <option value="male">Male</option>
+                                <option value="female">Female</option>
+                                <option value="not_specified">Not Specified</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="user_date_of_birth" class="form-label">Date of Birth</label>
+                            <input type="date" name="user_date_of_birth" class="form-control" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="user_telephone_number" class="form-label">Telephone Number</label>
+                            <input type="text" name="user_telephone_number" id="user_telephone_number" class="form-control" required placeholder="555-555-55-55" maxlength="13">
+                        </div>
+
+                        <div class="border border-1 rounded p-1">
+                            <div class="mb-3 alert alert-danger" role="danger">
+                                <strong>Do not</strong> feel <strong><i>obliged</i></strong> to set a profile picture when registering to this web page; this is <strong>not a requirement</strong> but it is good for <strong><i>personalization</i></strong>.
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="user_photo" class="form-label">Profile Photo</label>
+                                <input type="file" name="user_photo" class="form-control">
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="col-md-6">
+                        <!-- Address and Location Fields -->
+                        <div id="map" style="height: 300px; margin-bottom: 15px;"></div>
+
+                        <div class="mb-3">
+                            <label for="user_address_name" class="form-label">Address Name</label>
+                            <select name="user_address_name" class="form-select" required>
+                                <option value="">Select</option>
+                                <option value="Home">Home</option>
+                                <option value="Work">Work</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="user_address_street" class="form-label">Street Address</label>
+                            <input type="text" name="user_address_street" id="user_address_street" class="form-control">
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="user_address_city" class="form-label">City</label>
+                            <input type="text" name="user_address_city" id="user_address_city" class="form-control" readonly>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="user_address_zip_code" class="form-label">Zip Code</label>
+                            <input type="text" name="user_address_zip_code" id="user_address_zip_code" class="form-control" readonly>
+                        </div>
+
+                        <div class="mb-3" hidden>
+                            <label for="user_address_latitude" class="form-label">Latitude</label>
+                            <input type="text" name="user_address_latitude" id="user_address_latitude" class="form-control" readonly>
+                        </div>
+
+                        <div class="mb-3" hidden>
+                            <label for="user_address_longitude" class="form-label">Longitude</label>
+                            <input type="text" name="user_address_longitude" id="user_address_longitude" class="form-control" readonly>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-success w-100 mt-3" onclick="return confirmSave()">Save</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block js_files %}
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet-routing-machine/dist/leaflet-routing-machine.js"></script>
+
+<!-- Form address handle -->
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // Initialize the map centered on Izmit, Kocaeli, Turkey
+        var map = L.map('map').setView([40.7654, 29.9407], 13);
+        
+        // Add tile layer
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+
+        // Marker for location selection
+        var marker = L.marker([40.7654, 29.9407], {draggable: true}).addTo(map);
+
+        // Function to set address fields based on coordinates
+        function setAddress(lat, lng) {
+            fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`)
+                .then(response => response.json())
+                .then(data => {
+                    // Set address fields if data exists
+                    document.getElementById('user_address_street').value = data.address.road || '';
+                    document.getElementById('user_address_city').value = data.address.city || data.address.town || data.address.village || '';
+                    document.getElementById('user_address_zip_code').value = data.address.postcode || '';
+                    document.getElementById('user_address_latitude').value = lat;
+                    document.getElementById('user_address_longitude').value = lng;
+                })
+                .catch(error => console.error("Error fetching address data: ", error));
+        }
+
+        // Initial address fetch based on the default marker position
+        setAddress(marker.getLatLng().lat, marker.getLatLng().lng);
+
+        // Update address fields when marker is dragged
+        marker.on('dragend', function(e) {
+            var coords = marker.getLatLng();
+            setAddress(coords.lat, coords.lng);
+        });
+
+        // Click event to place marker on map and get address
+        map.on('click', function(e) {
+            marker.setLatLng(e.latlng);
+            setAddress(e.latlng.lat, e.latlng.lng);
+        });
+    });
+</script>
+
+<!-- Telephone field rendering -->
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // Apply format to the telephone input
+        const telInput = document.getElementById("user_telephone_number");
+
+        telInput.addEventListener("input", function(e) {
+            let value = telInput.value.replace(/\D/g, '');  // Remove non-numeric characters
+
+            // Format the value as 555-555-55-55
+            if (value.length > 3) value = value.slice(0, 3) + '-' + value.slice(3);
+            if (value.length > 7) value = value.slice(0, 7) + '-' + value.slice(7);
+            if (value.length > 10) value = value.slice(0, 10) + '-' + value.slice(10);
+            if (value.length > 13) value = value.slice(0, 13);  // Limit to 13 characters
+
+            telInput.value = value;  // Set the formatted value back
+        });
+    });
+</script>
+
+<!-- Are you sure for button save -->
+<script>
+    function confirmSave() {
+        return confirm("Are you sure you want to save these changes? You can always edit this crededentials in the section 'Settings' > 'Edit Profile' ");
+    }
+</script>
+
+{% endblock %}

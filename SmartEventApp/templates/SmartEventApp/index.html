@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% load static %}
+<!-- index.html -->
+{% block css_files %}
+    <link rel="stylesheet" href="{% static 'SmartEventApp/css/style.css' %}">
+{% endblock %}
+
+{% block title %}Home - SmartEventApp{% endblock %}
+
+{% block content %}
+<div class="container">
+    {% if not user.is_authenticated %}
+        <div class="alert alert-warning alert-dismissible fade show alert-notice" role="alert">
+            <strong>Welcome!</strong> Register or login to your account to join events, get recommendations, or talk in comments!
+            Sign up now or log in to explore more.
+            <button type="button" class="btn border border-2" data-bs-toggle="modal" data-bs-target="#authModal">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-box-arrow-in-right" viewBox="0 0 16 16">
+                    <path fill-rule="evenodd" d="M6 3.5a.5.5 0 0 1 .5-.5h8a.5.5 0 0 1 .5.5v9a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-2a.5.5 0 0 0-1 0v2A1.5 1.5 0 0 0 6.5 14h8a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 14.5 2h-8A1.5 1.5 0 0 0 5 3.5v2a.5.5 0 0 0 1 0z"/>
+                    <path fill-rule="evenodd" d="M11.854 8.354a.5.5 0 0 0 0-.708l-3-3a.5.5 0 1 0-.708.708L10.293 7.5H1.5a.5.5 0 0 0 0 1h8.793l-2.147 2.146a.5.5 0 0 0 .708.708z"/>
+                </svg>
+                Sign In / Up
+            </button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    {% endif %}
+
+    <div class="row">
+        <!-- Main Content: Carousel and Event List -->
+        <div class="col-lg-10">
+            <!-- Carousel -->
+            <div id="topEventsCarousel" class="carousel slide mb-4" data-bs-ride="carousel">
+                <!-- Indicators -->
+                <div class="carousel-indicators">
+                    {% for event in top_events %}
+                    <button type="button" data-bs-target="#topEventsCarousel" data-bs-slide-to="{{ forloop.counter0 }}" class="{% if forloop.first %}active{% endif %}" aria-current="{% if forloop.first %}true{% endif %}" aria-label="Slide {{ forloop.counter }}"></button>
+                    {% endfor %}
+                </div>
+
+                <!-- Slides -->
+                <div class="carousel-inner">
+                    {% for event in top_events %}
+                    <div class="carousel-item {% if forloop.first %}active{% endif %}">
+                        <img src="{{ event.EventPhoto.url }}" class="d-block w-100" alt="{{ event.EventName }}" style="height: 400px; object-fit: cover;">
+                        <div class="carousel-caption d-none d-md-block bg-dark bg-opacity-50 rounded p-3">
+                            <h5 class="h5" style="color: aqua;">{{ event.EventName }}</h5>
+                            <strong class="h6" style="color: crimson;">{{ event.EventDate|date:"F j, Y" }} </strong><br>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Controls -->
+                <button class="carousel-control-prev" type="button" data-bs-target="#topEventsCarousel" data-bs-slide="prev">
+                    <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                    <span class="visually-hidden">Previous</span>
+                </button>
+                <button class="carousel-control-next" type="button" data-bs-target="#topEventsCarousel" data-bs-slide="next">
+                    <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                    <span class="visually-hidden">Next</span>
+                </button>
+            </div>
+
+            <!-- Event List -->
+            <section>
+                <h2 class="h4">All Events</h2>
+                <div class="row">
+                    {% for event in all_events %}
+                        <div class="col-lg-4 col-md-6 mb-3">
+                            <div class="card shadow-sm">
+                                <img src="{{ event.EventPhoto.url }}" class="card-img-top" alt="{{ event.EventName }}" style="height: 200px; object-fit: cover;">
+                                <div class="card-body">
+                                    <h5 class="card-title">{{ event.EventName|truncatechars:32 }}</h5>
+                                    <p class="card-text">
+                                        <small class="text-muted">
+                                            <strong>Date:</strong> {{ event.EventDate|date:"F j, Y" }}<br>
+                                            <strong>Location:</strong> {{ event.EventLocationName|truncatechars:70 }}
+                                        </small>
+                                    </p>
+                                    <ul>
+                                        {% for id, total in event_participant_totals.items %}
+                                            {% if id == event.id %}
+                                                <li>Participants: {{ total }}</li>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </ul>
+                                    <a href="{% url 'event_detail' event.slug %}" class="btn btn-primary btn-sm">View Details</a>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </section>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-2">
+            <!-- Interests -->
+            <section class="border border-1 p-1">
+                <h2 class="h6">Interests</h2>
+                <ul class="list-group" style="height: 300px; max-height: 300px; overflow: auto;">
+                    {% for interest in interests %}
+                    <li class="list-group-item">
+                        <img src="{{ interest.InterestPhoto.url }}" alt="{{ interest.InterestName }}" class="rounded me-2" style="width: 30px; height: 30px; object-fit: cover;">
+                        {{ interest.InterestName }}
+                    </li>
+                    {% endfor %}
+                </ul>
+            </section>
+
+            <!-- Members -->
+            <section class="border border-1 p-1">
+                <h2 class="h6">Users</h2>
+                <ul class="list-group" style="height: 300px; max-height: 300px; overflow: auto;">
+                    {% for user in users %}
+                        <li class="list-group-item">
+                            <img src="{{ user.UserPhoto.url }}" alt="{{ user.UserFirstName }}" class="rounded-circle me-2" style="width: 30px; height: 30px; object-fit: cover;">
+                            <a href="{% url 'public_profile' user.UserID.username %}" style="position: absolute;">@{{ user.UserID.username }}</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block js_files %}
+    <script src="{% static 'SmartEventApp/js/script.js' %}"></script>
+{% endblock %}

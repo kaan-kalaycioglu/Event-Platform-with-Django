@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% load static %}
+<!-- helpers/add_event.html -->
+{% block css_files %}
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+
+    <link rel="stylesheet" href="{% static 'SmartEventApp/css/style.css' %}">
+    <style>
+        #map {
+            height: 400px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            margin-top: 15px;
+        }
+    </style>
+    
+{% endblock %}
+
+{% block title %}Create New Event{% endblock %}
+
+{% block content %}
+
+<div class="container border border-2 rounded p-1">
+    <div class="d-flex justify-content-between align-items-center">
+        <a href="{% url 'profile' %}" class="btn btn-secondary">Return to Profile</a>
+        <h1 class="mx-auto text-center"><u>Create New Event</u></h1>
+        <h6 class="text-danger text-end border border-3 rounded">Your event will be public after admin approval!</h6>
+    </div>
+    <form id="eventForm" method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="row">
+            <!-- Left Column -->
+            <div class="col-md-6 d-flex flex-column mb-3">
+                <div class="mb-3">
+                    <label for="event_name" class="form-label">Event Name</label>
+                    <input type="text" name="event_name" class="form-control" required>
+                </div>
+
+                <div class="mb-3">
+                    <label for="event_photo" class="form-label">Event Photo</label>
+                    <input type="file" name="event_photo" class="form-control" accept="image/*" required>
+                </div>
+                <!-- Interests Selection -->
+                <div class="mb-3">
+                    <label for="interest-container" class="form-label">Select Interest or Interests for the Event: </label>
+                    <div class="interest-container border border-2 rounded" style="height: 540px; overflow-y: auto;">
+                        <div class="row">
+                            {% for interest in all_interests %}
+                            <div class="col-md-4">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="interests" value="{{ interest.id }}" id="interest_{{ interest.id }}">
+                                    <label class="form-check-label" for="interest_{{ interest.id }}">
+                                        {{ interest.InterestName }}
+                                    </label>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column -->
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label for="event_date" class="form-label">Event Date</label>
+                    <input type="date" name="event_date" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label for="event_time" class="form-label">Event Time</label>
+                    <input type="time" name="event_time" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label for="event_duration" class="form-label">Event Duration (minutes)</label>
+                    <input type="number" name="event_duration" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label for="location_name" class="form-label">Location (Address)</label>
+                    <input type="text" name="location_name" class="form-control" id="location_name" readonly required>
+                </div>
+                <div id="map"></div>
+                <input type="hidden" name="latitude" id="latitude">
+                <input type="hidden" name="longitude" id="longitude">
+            </div>
+        </div>
+        <div class="mb-3">
+            <label for="event_description" class="form-label">Event Description: <i>Provide event details here...</i></label>
+            <div id="editor" style="max-height: 200px; overflow-y: auto;"></div>
+            <input type="hidden" name="event_description" id="event_description" required>
+        </div>
+        <button type="submit" class="btn btn-success w-100">Create Event</button>
+    </form>
+</div>
+{% endblock %}
+
+{% block js_files %}
+    <!-- Map script -->
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            const initialCoordinates = [40.7654, 29.9407];
+            const map = L.map('map').setView(initialCoordinates, 13);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            }).addTo(map);
+
+            const marker = L.marker(initialCoordinates, { draggable: true }).addTo(map);
+
+            function updateLocationFields(lat, lng, address) {
+                document.getElementById('latitude').value = lat;
+                document.getElementById('longitude').value = lng;
+                document.getElementById('location_name').value = address;
+            }
+
+            const geocoder = L.Control.Geocoder.nominatim();
+
+            marker.on('dragend', function(e) {
+                const { lat, lng } = marker.getLatLng();
+                geocoder.reverse({ lat, lng }, map.options.crs.scale(map.getZoom()), function(results) {
+                    const address = results[0] ? results[0].name : "Selected Location";
+                    updateLocationFields(lat, lng, address);
+                });
+            });
+
+            updateLocationFields(initialCoordinates[0], initialCoordinates[1], "Initial Location");
+        });
+    </script>
+
+    <!-- Text editor script -->
+    <script src="https://cdn.ckeditor.com/ckeditor5/41.3.1/classic/ckeditor.js"></script>
+    <script>
+        // Initialize CKEditor and link it to hidden input
+        ClassicEditor
+            .create(document.querySelector('#editor'))
+            .then(editor => {
+                editor.model.document.on('change:data', () => {
+                    document.querySelector('#event_description').value = editor.getData();
+                });
+            })
+            .catch(error => {
+                console.error('CKEditor initialization error:', error);
+            });
+    </script>
+
+    <!-- Add event script -->
+    <script>
+        document.querySelector('#eventForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            const formData = new FormData(this);
+
+            fetch(this.action, {
+                method: 'POST',
+                body: formData,
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (!data.success) {
+                        alert(data.message); // Display error message
+                    } else {
+                        window.location.href = data.redirect_url; // Redirect to the event details page
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                });
+        });
+    </script>
+
+{% endblock %}
