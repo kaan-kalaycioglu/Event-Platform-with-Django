@@ -1,0 +1,1 @@
+"# Event-Platform-with-Django" 
